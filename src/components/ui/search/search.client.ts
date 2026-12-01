@@ -121,7 +121,7 @@ export function initSearch(config: SearchConfig): SearchInstance {
       return true;
     } catch {
       emptyState.textContent = import.meta.env.DEV
-        ? "全文检索在执行生产构建（bun run build）并预览后可用。"
+        ? "全文检索在执行生产构建（pnpm run build）并预览后可用。"
         : "搜索索引加载失败，请检查网络连接后刷新页面重试。";
       return false;
     }
