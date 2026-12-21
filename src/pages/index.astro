@@ -41,6 +41,8 @@ const heroSampleLlms = `# FastHTML
 
 > FastHTML 是一个结合 Starlette、Uvicorn 与 HTMX 的 Python 超媒体框架。
 
+Base URL: https://www.fastht.ml/docs/
+
 重要说明：
 
 - API 风格虽受 FastAPI 启发，但并不兼容 FastAPI 语法
@@ -48,10 +50,10 @@ const heroSampleLlms = `# FastHTML
 
 ## Docs
 
-- [快速开始](https://fastht.ml/docs/tutorials/quickstart_for_web_devs.html.md): 核心特性速览
+- [快速开始](tutorials/quickstart_for_web_devs.md): 核心特性速览
 - [HTMX 参考](https://github.com/bigskysoftware/htmx/blob/master/www/content/reference.md): 属性与事件完整清单`;
 
-const heroSampleLinkHeader = `Link: </docs/page.html.md>; rel="alternate"; type="text/markdown",
+const heroSampleLinkHeader = `Link: </docs/page.md>; rel="alternate"; type="text/markdown",
       </docs/llms.txt>; rel="describedby"`;
 
 const adopters = [
@@ -84,7 +86,7 @@ const benefits = [
   {
     icon: "ph:code",
     title: "人类与程序双重可读",
-    detail: "采用直观清晰的 Markdown 五段式顺序，产品人员可以直接审阅，传统正则或几十行 JavaScript 解析器亦可稳定提取结构。",
+    detail: "采用直观清晰的 Markdown 有序结构，支持 Base URL 相对链接、H3 子标题与分组摘要，人类与轻量解析器皆可稳定读取。",
   },
 ];
 
@@ -92,20 +94,20 @@ const steps = [
   {
     num: "01",
     title: "编写 /llms.txt 目录",
-    desc: "在站点根路径或文档子路径放置 llms.txt，按序包含 H1 项目标题、引用块摘要、补充说明以及带简短描述的 H2 链接分组。",
-    code: `# 项目名称\n> 一句话说明项目定位与受众\n## Docs\n- [快速开始](/docs/start.html.md): 安装与首个示例`,
+    desc: "在站点根路径或文档子路径放置 llms.txt，按序包含 H1 标题、引用块摘要、可选 Base URL 以及带摘要说明的 H2 链接分组。",
+    code: `# 项目名称\n> 一句话说明项目定位与受众\nBase URL: https://example.com/docs/\n## Docs\n- [快速开始](start.md): 安装与首个示例`,
   },
   {
     num: "02",
     title: "提供页面 .md 版本",
     desc: "为需要被智能体读取的页面提供同路径 Markdown 副本，支持在原 URL 后追加 .md（page.html.md）或替换扩展名（page.md）。",
-    code: `/docs/guide.html      -> /docs/guide.html.md\n/docs/guide.html      -> /docs/guide.md\n/docs/                -> /docs/index.md`,
+    code: `/docs/guide.html      -> /docs/guide.md\n/docs/guide.html      -> /docs/guide.html.md\n/docs/                -> /docs/index.md`,
   },
   {
     num: "03",
     title: "声明 Link 关系并实测",
     desc: "在 HTML head 或 CDN 响应头添加 alternate 与 describedby 链接关系，并使用 Chrome Lighthouse 或在线解析器完成验收。",
-    code: `Link: </docs/guide.html.md>; rel="alternate"; type="text/markdown",\n      </docs/llms.txt>; rel="describedby"`,
+    code: `Link: </docs/guide.md>; rel="alternate"; type="text/markdown",\n      </docs/llms.txt>; rel="describedby"`,
   },
 ];
 
@@ -147,7 +149,7 @@ const ecosystemTools = [
 ---
 
 <BaseLayout
-  title="v2 规范文档与实践指南"
+  title="v2.1 规范文档与实践指南"
   description={config.description}
   markdownUrl="/index.md"
   head={[{ tag: "script", attrs: { type: "application/ld+json" }, content: faqJsonLd }]}
@@ -161,7 +163,7 @@ const ecosystemTools = [
         <div class="mx-auto flex max-w-[680px] flex-col items-center text-center">
           <span class="inline-flex items-center gap-2 rounded-md border border-border bg-card px-2.5 py-1 font-mono text-xs font-medium text-muted-foreground">
             <Icon name="ph:sparkle" class="h-3.5 w-3.5 text-brand" />
-            <span>v2 规范 · 2026 年 8 月修订</span>
+            <span>v2.1 规范 · 2026 年 11 月修订</span>
           </span>
 
           <h1 class="hero-title-gradient mt-6 text-balance text-4xl leading-[1.18] font-semibold tracking-tight sm:text-5xl md:text-6xl">
@@ -179,7 +181,7 @@ const ecosystemTools = [
               href={docsHref}
               class="inline-flex items-center rounded-lg bg-primary px-3 py-2 text-base font-semibold text-primary-foreground no-underline transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-primary-hover active:scale-[0.98]"
             >
-              <span>阅读 v2 完整规范</span>
+              <span>阅读 v2.1 完整规范</span>
             </a>
 
             <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 pt-2 text-xs text-muted-foreground">
@@ -226,7 +228,7 @@ const ecosystemTools = [
               <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
                   <Icon name="ph:check-circle" class="h-4 w-4 text-success-foreground" />
-                  <span class="font-mono text-sm font-semibold text-foreground">/llms.txt + Link 发现头（v2）</span>
+                  <span class="font-mono text-sm font-semibold text-foreground">/llms.txt + Link 发现头（v2.1）</span>
                 </div>
                 <div class="flex items-center gap-2">
                   <button
@@ -289,7 +291,7 @@ const ecosystemTools = [
           <article class="rounded-2xl border border-border-strong bg-card p-6 sm:p-8">
             <div class="mb-4 flex items-center gap-2 text-sm font-semibold text-foreground">
               <Icon name="ph:file-md" class="h-5 w-5 text-brand" />
-              <span>/llms.txt v2 的精准解法</span>
+              <span>/llms.txt v2.1 的精准解法</span>
             </div>
             <ul class="space-y-3 text-sm leading-6 text-muted-foreground">
               <li class="flex items-start gap-2">
@@ -344,7 +346,7 @@ const ecosystemTools = [
         <div class="mb-8 max-w-[680px]">
           <p class="font-mono text-xs font-medium text-muted-foreground">HOW IT WORKS</p>
           <h2 class="mt-2 text-balance text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
-            三步为站点接入 /llms.txt v2
+            三步为站点接入 /llms.txt v2.1
           </h2>
         </div>
 
@@ -370,7 +372,7 @@ const ecosystemTools = [
             在线解析校验与模板生成器
           </h2>
           <p class="mt-2 text-pretty text-base leading-7 text-muted-foreground">
-            直接验证你的 <code class="font-mono text-sm text-foreground">llms.txt</code> 结构是否符合五段式规范，或根据站点信息一键生成标准模板与 HTTP 响应头。
+            直接验证你的 <code class="font-mono text-sm text-foreground">llms.txt</code> 结构是否符合 v2.1 规范（含 <code class="font-mono text-sm text-foreground">Base URL:</code>、相对链接与 <code class="font-mono text-sm text-foreground">###</code> 子标题），或一键生成标准模板与 HTTP 响应头。
           </p>
         </div>
         <LlmsPlayground id="home-playground" />
@@ -467,7 +469,7 @@ const ecosystemTools = [
                 href={docsHref}
                 class="inline-flex items-center rounded-lg bg-primary px-3 py-2 text-base font-semibold text-primary-foreground no-underline transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-primary-hover active:scale-[0.98]"
               >
-                <span>阅读 v2 完整规范</span>
+                <span>阅读 v2.1 完整规范</span>
               </a>
 
               <div class="flex flex-wrap items-center justify-center gap-4 text-sm text-muted-foreground">

@@ -98,12 +98,12 @@ async function renderSvgCard({
   </g>
   <text x="${LEFT + 62}" y="104" font-family="'Geist Mono', 'Microsoft YaHei', monospace" font-size="24" font-weight="600" fill="#FAFAFA">llms.txt</text>
   <rect x="${WIDTH - LEFT - 156}" y="76" width="156" height="38" rx="8" fill="#1F1F1F" stroke="#313131" stroke-width="1.5" />
-  <text x="${WIDTH - LEFT - 78}" y="101" text-anchor="middle" font-family="'Geist', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" fill="#FAFAFA">v2 规范文档</text>
+  <text x="${WIDTH - LEFT - 78}" y="101" text-anchor="middle" font-family="'Geist', 'Microsoft YaHei', sans-serif" font-size="18" font-weight="500" fill="#FAFAFA">v2.1 规范文档</text>
   <line x1="${LEFT}" y1="148" x2="${WIDTH - LEFT}" y2="148" stroke="#272727" stroke-width="1.5" />
   ${sectionSvg}
   ${titleSvg}
   <line x1="${LEFT}" y1="518" x2="${WIDTH - LEFT}" y2="518" stroke="#272727" stroke-width="1.5" />
-  <text x="${LEFT}" y="556" font-family="'Geist Mono', 'Microsoft YaHei', monospace" font-size="20" fill="#A3A3A3">llms-txt.ndjp.net · /llms.txt v2 中文文档</text>
+  <text x="${LEFT}" y="556" font-family="'Geist Mono', 'Microsoft YaHei', monospace" font-size="20" fill="#A3A3A3">llms-txt.ndjp.net · /llms.txt v2.1 中文文档</text>
   <text x="${WIDTH - LEFT}" y="556" text-anchor="end" font-family="'Geist', 'Microsoft YaHei', sans-serif" font-size="20" fill="#A3A3A3">Answer.AI 提案中文版</text>
 </svg>`;
 
@@ -124,4 +124,4 @@ export const renderPageCard = async (input: { section?: string; title: string })
 
 /** The site's social card. */
 export const renderSiteCard = async (input: { title: string }) =>
-  renderSvgCard({ title: input.title, section: "/llms.txt 规范 v2 中文站", fontSize: 44 });
+  renderSvgCard({ title: input.title, section: "/llms.txt 规范 v2.1 中文站", fontSize: 44 });

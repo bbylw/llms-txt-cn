@@ -3,10 +3,10 @@ title: "编辑器集成演示（ed demo）"
 description: "以幽默经典的 Unix 行编辑器 ed 为例，展示编辑器与编程工具如何加载 llms.txt 上下文并辅助生成代码。"
 sidebar:
   order: 7
-lastUpdated: 2026-08-10
+lastUpdated: 2026-11-28
 ---
 
-在 Answer.AI 官方仓库中，[`ed.qmd`](https://github.com/AnswerDotAI/llms-txt/blob/main/nbs/ed.qmd)（官网 [`ed.html`](https://llmstxt.org/ed.html)）用一段颇具极客幽默感的虚构演示，说明了哪怕是最古老、最极简的经典 Unix 行编辑器 [`ed`](https://www.gnu.org/fun/jokes/ed-msg.html)，在接入 `llms.txt` 后也能变成高效的 AI 编程助手。
+在 Answer.AI 官方仓库中，[`ed.md`](https://github.com/AnswerDotAI/llms-txt/blob/main/ship/ed.md)（官网 [`ed.html`](https://llmstxt.org/ed.html)）用一段颇具极客幽默感的虚构演示，说明了哪怕是最古老、最极简的经典 Unix 行编辑器 [`ed`](https://www.gnu.org/fun/jokes/ed-msg.html)，在接入 `llms.txt` 后也能变成高效的 AI 编程助手。
 
 下面还原了这段完整的交互流程，帮助你直观理解现代 IDE（如 VS Code、Cursor、Vim、Emacs）与命令行助手是如何利用 `llms.txt` 的。
 
@@ -21,11 +21,10 @@ $ ed
 Checking for /llms.txt at fastht.ml/docs...
 Found /llms.txt. Parsing...
 Fetching URLs from "Docs" section...  Fetching URLs from "Examples" section...
-Skipping "Optional" section for brevity.
 Creating XML-based context for Claude...  Context created and loaded.
 ```
 
-如果目标站点没有 `llms.txt`，编辑器则不得不退回到传统的 HTML 爬虫解析方式；而有了 `llms.txt` 后，`ed` 只需解析索引、抓取核心文档与示例链接（按配置跳过 `Optional` 以保持精简），即可组装好上下文，全程保持 `ed` 一贯的沉静克制，仅输出简明的状态提示。
+如果目标站点没有 `llms.txt`，编辑器则不得不退回到传统的 HTML 爬虫解析方式；而有了 `llms.txt` 后，`ed` 只需解析索引、抓取核心文档与示例链接即可组装好上下文，全程保持 `ed` 一贯的沉静克制，仅输出简明的状态提示。
 
 ## 借助上下文生成应用代码
 

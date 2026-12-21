@@ -109,11 +109,11 @@ const nimbusConfig = defineNimbusConfig({
   site: "https://llms-txt.ndjp.net",
   title: "llms.txt 中文站",
   description:
-    "/llms.txt 规范 v2 中文站：通过结构化 Markdown 索引与标准 Link 关系，让 AI 智能体高效读取网站核心内容。",
+    "/llms.txt 规范 v2.1 中文站：通过结构化 Markdown 索引、Base URL 相对链接与标准 Link 关系，让 AI 智能体高效读取网站核心内容。",
   locale: "zh-CN",
   homeLabel: "首页",
   github: "https://github.com/AnswerDotAI/llms-txt",
-  socialImageAlt: "llms.txt v2 中文规范与文档",
+  socialImageAlt: "llms.txt v2.1 中文规范与文档",
   sidebar: {
     indexDisplay: "header-link",
     items: [
@@ -175,7 +175,7 @@ export default defineConfig({
           LlmsPlayground: {
             revision: "llms-playground-v1",
             render: () =>
-              "> 交互式 llms.txt v2 解析与校验演练场（请在网页版中在线运行，或参考下文完整 JavaScript 解析源码）。",
+              "> 交互式 llms.txt v2.1 解析与校验演练场（请在网页版中在线运行，或参考下文完整 JavaScript 解析源码）。",
           },
         },
       },

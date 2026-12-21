@@ -1,9 +1,9 @@
 ---
 title: "背景与提案"
-description: "为何提出 /llms.txt v2 标准，以及页面 Markdown 版本与标准 Link 发现关系的完整设计。"
+description: "为何提出 /llms.txt v2.1 标准，以及页面 Markdown 版本与标准 Link 发现关系的完整设计。"
 sidebar:
   order: 2
-lastUpdated: 2026-08-10
+lastUpdated: 2026-11-28
 ---
 
 ## 背景（Background）
@@ -12,13 +12,13 @@ lastUpdated: 2026-08-10
 
 然而，传统的网页是为「人类读者」构建的。一个 HTML 页面往往将核心信息包裹在导航栏、广告、脚本与样板标签之中，将其反向还原为干净文本不仅过程繁琐，而且结果常常不够精确。尽管模型的上下文窗口比过去大了许多，但对于绝大多数完整网站而言依然远远不够，并且每一个被浪费的 Token 都在增加时间与资金成本。智能体最需要的，是集中在单一、易于访问位置上的精炼、专家级信息。
 
-本规范为 **v2 修订版**，基于过去两年行业落地实践中总结出的经验进行了更新：如今已有数以千计的站点发布了 `llms.txt` 文件，[主流文档平台已支持自动生成](https://www.mintlify.com/docs/ai/llmstxt)，Chrome Lighthouse 也将其纳入[智能体浏览审计项（agentic browsing checks）](https://developer.chrome.com/docs/lighthouse/agentic-browsing/llms-txt)。各大头部 AI 实验室同样为自家的开发者文档发布了 `llms.txt` 文件：
+本规范为 **v2.1 修订版**，基于过去两年行业落地实践中总结出的经验进行了更新：如今已有数以千计的站点发布了 `llms.txt` 文件，[主流文档平台已支持自动生成](https://www.mintlify.com/docs/ai/llmstxt)，Chrome Lighthouse 也将其纳入[智能体浏览审计项（agentic browsing checks）](https://developer.chrome.com/docs/lighthouse/agentic-browsing/llms-txt)。各大头部 AI 实验室同样为自家的开发者文档发布了 `llms.txt` 文件：
 
 - [OpenAI 开发者文档 llms.txt](https://developers.openai.com/llms.txt)
 - [Anthropic 文档 llms.txt](https://docs.anthropic.com/llms.txt)
 - [Google Gemini API 文档 llms.txt](https://ai.google.dev/gemini-api/docs/llms.txt)
 
-关于 v2 相比 v1 的具体演进细节与原因，请参阅[v2 变更记录](/docs/changes/)。
+关于 v2.1 与 v2 相比 v1 的具体演进细节与原因，请参阅[变更记录（v2.1 / v2）](/docs/changes/)。
 
 ## 核心提案（Proposal）
 
@@ -28,11 +28,10 @@ lastUpdated: 2026-08-10
 
 ### 为页面提供干净的 Markdown 版本
 
-我们进一步提议：对于包含智能体可能需要读取信息的页面，应在与原始页面相同的 URL 位置提供干净的 Markdown 版本，具体支持两种命名方式：
+我们也提议为智能体可能需要读取的每个页面提供干净的 Markdown 版本：
 
-1. **在完整 URL 后追加 `.md`**：例如 `page.html` 对应 `page.html.md`。
-2. **将原有扩展名替换为 `.md`**：例如 `page.html` 对应 `page.md`。
-3. **无明确文件名的路径**：对于以目录结尾的 URL，应追加 `index.html.md` 或 `index.md`（例如 `/docs/` 对应 `/docs/index.html.md` 或 `/docs/index.md`）。
+1. **对于带扩展名的页面（例如 `/docs/page.html`）**：既可以在末尾追加 `.md`（`/docs/page.html.md`），也可以替换原有扩展名（`/docs/page.md`）。
+2. **对于不含文件名的路径（例如 `/docs/`）**：应使用 `/docs/index.html.md` 或 `/docs/index.md`。
 
 ### 标准 Link 发现关系（v2 新增）
 
@@ -46,12 +45,12 @@ lastUpdated: 2026-08-10
 <Tabs syncKey="discovery-method">
   <TabItem label="HTTP Link 响应头（推荐）">
     ```http
-    Link: </docs/page.html.md>; rel="alternate"; type="text/markdown", </docs/llms.txt>; rel="describedby"
+    Link: </docs/page.md>; rel="alternate"; type="text/markdown", </docs/llms.txt>; rel="describedby"
     ```
   </TabItem>
   <TabItem label="HTML link 标签">
     ```html
-    <link rel="alternate" type="text/markdown" href="/docs/page.html.md" />
+    <link rel="alternate" type="text/markdown" href="/docs/page.md" />
     <link rel="describedby" href="/docs/llms.txt" />
     ```
   </TabItem>
@@ -62,9 +61,9 @@ lastUpdated: 2026-08-10
 [FastHTML 项目](https://fastht.ml) 在其官方文档中完整遵循了上述两项提案：
 
 - 文档索引放置于 `/docs/` 子路径下，专门覆盖文档区域：[FastHTML 文档 llms.txt](https://www.fastht.ml/docs/llms.txt)。
-- 常规网页与同路径 Markdown 版本并存：[FastHTML 示例教程（HTML 版）](https://www.fastht.ml/docs/tutorials/by_example.html) 与完全相同路径追加扩展名的 [Markdown 版本](https://www.fastht.ml/docs/tutorials/by_example.html.md)。
+- 常规网页与同路径 Markdown 版本并存：[FastHTML 示例教程（HTML 版）](https://www.fastht.ml/docs/tutorials/by_example.html) 与对应的 [Markdown 版本](https://www.fastht.ml/docs/tutorials/by_example.md)。
 
-此外，所有 [nbdev](https://nbdev.fast.ai/) 项目现已默认在构建时为全部页面生成 `.md` 版本。Answer.AI 与 fast.ai 旗下全部采用 nbdev 的开源软件项目均已重新生成文档并启用该特性，例如 [fastcore `docments` 模块的 HTML 文档](https://fastcore.fast.ai/docments.html) 及其对应的 [Markdown 版本](https://fastcore.fast.ai/docments.html.md)。
+此外，所有 [nbdev](https://nbdev.fast.ai/) 项目现已默认在构建时为全部页面生成 `.md` 版本。Answer.AI 与 fast.ai 旗下全部采用 nbdev 的开源软件项目均已重新生成文档并启用该特性，例如 [fastcore `docments` 模块的 HTML 文档](https://fastcore.fast.ai/docments.html) 及其对应的 [Markdown 版本](https://fastcore.fast.ai/docments.md)。
 
 ### 智能体消费模式与适用场景
 

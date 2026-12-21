@@ -1,16 +1,22 @@
 ---
 title: "Python 核心源码与 API"
-description: "深入解析 llms_txt.core 模块的正则提取、结构化解析与 XML 上下文生成函数参考文档。"
+description: "深入解析 llms_txt.core 与 llms_txt.miniparse 模块（0.0.8+）的正则提取、BOM/CRLF 处理与结构化解析 API。"
 sidebar:
   order: 5
-lastUpdated: 2026-08-10
+lastUpdated: 2026-12-21
 ---
 
-本页整理自官方 [`core.html`](https://llmstxt.org/core.html) 文档，完整梳理了 `llms_txt.core` 模块的底层实现思路、正则表达式构建器与公开 API 接口，适合希望自建解析器或扩展 CLI 工具的开发者参考。
+本页整理自官方 [`core.md`](https://llmstxt.org/core.html) 文档与 [`llms_txt/core.py`](https://github.com/AnswerDotAI/llms-txt/blob/main/llms_txt/core.py)、[`llms_txt/miniparse.py`](https://github.com/AnswerDotAI/llms-txt/blob/main/llms_txt/miniparse.py) 最新源码（`0.0.8+`）。
+
+重构后，`llms_txt.core` 直接复用 `miniparse` 中的 `parse_llms_txt` 与 `_link`，导出的全部公开符号为：
+
+```python
+__all__ = ['opt_re', 'named_re', 'search', 'parse_link', 'parse_llms_file']
+```
 
 ## 正则表达式辅助函数
 
-`llms_txt` 采用由内向外（outside-in）的方式拼装正则，先独立验证单个链接字段，再组合成整份文件的解析规则。
+`llms_txt` 采用由内向外的方式拼装正则，先独立验证单个链接字段，再组合成整份文件的解析规则。
 
 ### `search`
 
@@ -18,7 +24,7 @@ lastUpdated: 2026-08-10
 def search(pat, txt, flags: int = 0)
 ```
 
-在文本 `txt` 中匹配模式 `pat`，并以字典形式返回命名捕获组（named capture groups）结果。
+在文本 `txt` 中匹配模式 `pat`，并以字典形式返回命名捕获组（named capture groups）结果；未匹配时返回 `None`。
 
 ### `named_re`
 
@@ -34,7 +40,7 @@ def named_re(nm, pat)
 def opt_re(s)
 ```
 
-将模式 `s` 包装为可选非捕获组（`(?:s)?`），用于匹配可选的链接描述 `:` 后缀或可选引用块。
+将模式 `s` 包装为可选非捕获组（`(?:s)?`），用于匹配可选的链接描述 `:` 后缀、`Base URL:` 或可选引用块。
 
 ## 链接与章节解析（Reading）
 
@@ -55,106 +61,82 @@ desc = named_re("desc", r".*")
 pat = rf"-\s*\[{title}\]\({url}\)" + opt_re(rf":\s*{desc}")
 ```
 
+`miniparse` 中将该模式导出为 `_link`：
+
+```python
+_link = r'-\s*\[(?P<title>[^\]]+)\]\((?P<url>[^\)]+)\)(?::\s*(?P<desc>.*))?'
+```
+
 ### `parse_link`
 
 ```python
-def parse_link(txt)
+def parse_link(txt):
+    "Parse a link section from llms.txt"
+    return search(_link, txt)
 ```
 
-从单行列表项中提取 `title`、`url` 与 `desc` 字典。即使缺少冒号描述或 `-` 后无空格，也能正确返回：
+从单行列表项中提取 `title`、`url` 与 `desc` 字典；若该行不是链接（例如分组摘要段落或 HTML 注释）则返回 `None`。即使缺少冒号描述或 `-` 后无空格，也能正确匹配：
 
 ```python
 parse_link("-[foo](http://foo)")
 # {'title': 'foo', 'url': 'http://foo', 'desc': None}
 ```
 
-### 章节切分与 `parse_llms_file`
+### 章节切分、BOM/CRLF 处理与 `parse_llms_file`
 
-面对包含多个 `##` 二级标题的完整文档，`core` 模块先使用 `re.split(rf'^##\s*(.*?$)', sections, flags=re.MULTILINE)` 将文档切分为「头部区块 `start`」与「成对的 `(标题, 正文)` 列表 `rest`」，再通过 `chunked(rest, 2)` 构造字典并对每个分组调用 `_parse_links`。
+在 `parse_llms_txt` 中，源码执行了以下关键步骤：
 
-最终公开的入口函数为：
+1. **规范化编码与换行**：`txt = txt.removeprefix('\ufeff').replace('\r\n', '\n')`
+2. **仅在 H2 标题处切分**：`start, *rest = re.split(r'^##\s+(.*?$)', txt, flags=re.MULTILINE)`（`+` 而非 `*` 确保 `###` 子标题留在 `start` 中！）
+3. **提取头部字段**：
 
 ```python
-def parse_llms_file(txt)
+title = named_re('title', r'.+?$')
+summ = named_re('summary', '.+?$')
+summ_pat = opt_re(fr"\n+^>\s*{summ}$")
+base = named_re('base_url', r'https?://\S+')
+base_pat = opt_re(fr"\n+^Base URL:\s*{base}[ \t]*$")
+info = named_re('info', '.*')
+pat = fr'^#\s*{title}{summ_pat}{base_pat}' + opt_re(fr"\n+{info}")
 ```
 
-将 `llms.txt` 原文解析为一个 `AttrDict`，支持直接通过属性访问：
+4. **规范化 `base_url`**：若匹配到 `base_url` 且末尾缺少 `/`，自动补齐：`f"{d['base_url'].rstrip('/')}/"`。
+5. **跳过非链接行**：`_parse_links` 逐行调用正则匹配，自动忽略分组摘要段落与 HTML 注释等非链接内容。
+
+最终公开的入口函数 `parse_llms_file` 将结果字典包装为 `AttrDict`：
 
 ```python
-llmsd = parse_llms_file(samp)
-llmsd.summary
-# "FastHTML is a python library which brings together ..."
-
-llmsd.sections.Examples
-# [{'title': 'Todo list application', 'url': '...', 'desc': '...'}]
+def parse_llms_file(txt):
+    "Parse llms.txt file contents in `txt` to an `AttrDict`"
+    return dict2obj(parse_llms_txt(txt))
 ```
 
-## XML 上下文转换（XML conversion）
-
-针对偏爱结构化 XML 标签的对话模型（如 Claude），`llms_txt.core` 提供了一组抓取外链并拼装 `<project>` 上下文的函数。
-
-### `get_doc_content`
+### v2.1 特性解析示例（来自官方 Notebook）
 
 ```python
-def get_doc_content(url)
-```
-
-根据链接地址读取文档文本；如果当前位于 `nbdev` 项目仓库本地环境中，会优先从本地文档文件读取，避免重复发起网络请求。
-
-### `mk_ctx`
-
-```python
-def mk_ctx(d, optional: bool = True, n_workers: int | None = None)
-```
-
-根据 `parse_llms_file` 返回的数据结构 `d` 构建 `Project` XML 对象，为每个 `##` 二级标题生成对应的 `Section` 节点，支持通过 `optional` 控制是否保留 `Optional` 分组，以及通过 `n_workers` 指定并发下载线程数。可通过 `to_xml(ctx, do_escape=False)` 导出最终字符串。
-
-### `get_sizes`
-
-```python
-def get_sizes(ctx)
-```
-
-统计已构建的上下文 `ctx` 中每个分组、每篇文档各自占用的字符数，方便评估是否超出目标模型的上下文窗口预算：
-
-```python
-get_sizes(ctx)
-# {
-#   'docs': {
-#     'FastHTML quick start': 35321,
-#     'HTMX reference': 28365,
-#     'Starlette quick guide': 7936
-#   },
-#   'examples': {
-#     'Todo list application': 16032
-#   },
-#   'optional': {
-#     'Starlette full documentation': 48331
-#   }
-# }
-```
-
-### `create_ctx`
-
-```python
-def create_ctx(txt, optional: bool = False, n_workers: int | None = None)
-```
-
-一站式封装函数：接收原始 `llms.txt` 字符串 `txt`，内部完成解析、并发抓取并直接返回序列化后的 XML 上下文字符串。注意其默认 `optional=False`（跳过 `Optional` 分组）。
-
-### `llms_txt2ctx`
-
-```python
-def llms_txt2ctx(
-    fname: str,                   # 要读取的 llms.txt 文件路径
-    optional: bool = False,       # 是否包含 'optional' 分组
-    n_workers: int | None = None, # 并行下载使用的线程数
-    save_nbdev_fname: str | None = None, # 保存至 nbdev `{docs_path}` 目录而非输出到 stdout
+v21 = (
+    "\ufeff# Demo\r\n\r\n"
+    "> Short summary\r\n\r\n"
+    "Base URL: https://example.com/docs\r\n\r\n"
+    "### Notes\r\n\r\nKeep it brief.\r\n\r\n"
+    "## Docs\r\n\r\n"
+    "- [Guide](guide.md): Main guide\r\n\r\n"
+    "<!-- Generated -->"
 )
+rd = parse_llms_file(v21)
+assert rd.base_url == "https://example.com/docs/"
+assert rd.info == "### Notes\n\nKeep it brief."
+assert rd.sections == {
+    "Docs": [{"title": "Guide", "url": "guide.md", "desc": "Main guide"}]
+}
 ```
 
-面向 CLI 的入口函数（由 `fastcore.script` 驱动）。在终端或 Jupyter Notebook 中可直接执行：
+## 已在 `0.0.8` 中移除的旧版 API
 
-```sh
-llms_txt2ctx llms-sample.txt > ../fasthtml.md
-```
+为与 v2 / v2.1 规范保持一致，`llms-txt 0.0.8`（PR #190）已从 `llms_txt.core` 与 `pyproject.toml` 中移除以下组件及其依赖（`httpx`、`fastcore.xml`、`fastcore.script`）：
+
+- `llms_txt2ctx`（CLI 命令）
+- `create_ctx`（一站式 XML 上下文生成）
+- `mk_ctx`（构建 `Project` XML 对象）
+- `get_sizes`（统计各分组字符数）
+- `get_doc_content`（本地或 HTTP 抓取文档）

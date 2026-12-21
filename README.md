@@ -1,10 +1,10 @@
-# `/llms.txt` 文件，v2
+# `/llms.txt` 文件，v2.1
 
 > 一项旨在标准化使用 `/llms.txt` 文件向智能体提供信息、帮助其使用网站的提案。
 
 - 作者：Jeremy Howard
 - 日期：2024 年 9 月 3 日
-- 修订日期：2026 年 8 月 10 日
+- 修订日期：2026 年 11 月 28 日
 
 ## 背景
 
@@ -12,7 +12,7 @@
 
 但网页是为人而构建的。一个 HTML 页面会把信息包裹在导航、广告和 JavaScript 之中，将其反向转换为干净的文本既困难又不精确。上下文窗口虽然比过去大了，但对于大多数完整网站而言仍然太小，而且每一个浪费的 Token 都会消耗时间与金钱。将精炼、专家级的信息集中在一个单一且易于访问的位置，才能最有效地服务智能体。
 
-本文是本提案的 v2 版本，基于我从两年实际采用中学到的经验更新而成：数千个网站发布了 `llms.txt` 文件，[文档平台会自动生成它](https://www.mintlify.com/docs/ai/llmstxt)，Chrome 的 Lighthouse 也会将[检测网站是否提供该文件](https://developer.chrome.com/docs/lighthouse/agentic-browsing/llms-txt)作为其智能体浏览（agentic browsing）审计的一部分。各大 AI 实验室自己也为自家的开发者文档发布了 `llms.txt` 文件：[OpenAI](https://developers.openai.com/llms.txt)、[Anthropic](https://docs.anthropic.com/llms.txt) 以及 [Gemini](https://ai.google.dev/gemini-api/docs/llms.txt)。[变更记录（Changes）](https://llmstxt.org/changes.html)页面说明了自 v1 以来具体发生了哪些变化以及原因。
+本文是本提案的 v2.1 版本，基于我从两年实际采用中学到的经验更新而成：数千个网站发布了 `llms.txt` 文件，[文档平台会自动生成它](https://www.mintlify.com/docs/ai/llmstxt)，Chrome 的 Lighthouse 也会将[检测网站是否提供该文件](https://developer.chrome.com/docs/lighthouse/agentic-browsing/llms-txt)作为其智能体浏览（agentic browsing）审计的一部分。各大 AI 实验室自己也为自家的开发者文档发布了 `llms.txt` 文件：[OpenAI](https://developers.openai.com/llms.txt)、[Anthropic](https://docs.anthropic.com/llms.txt) 以及 [Gemini](https://ai.google.dev/gemini-api/docs/llms.txt)。[变更记录（Changes）](https://llmstxt.org/changes.html)页面说明了自 v1 以来具体发生了哪些变化以及原因。
 
 ## 提案
 
@@ -20,21 +20,21 @@
 
 `llms.txt` 的 Markdown 既具备人类与 LLM 的可读性，同时也采用精确的格式，从而允许使用固定处理方法（即解析器与正则表达式等经典编程技术）进行读取。
 
-我们进一步建议，包含智能体可能需要的信息的页面，应在与原页面相同的 URL 处提供干净的 Markdown 版本——既可以在原 URL 末尾追加 `.md`（`page.html.md`），也可以将原有扩展名替换为 `.md`（`page.md`）。（不含文件名的 URL 则应改为追加 `index.html.md` 或 `index.md`。）
+我们也建议为智能体可能需要读取的每个页面提供干净的 Markdown 版本。对于 `/docs/page.html`，既可以在末尾追加 `.md`（`/docs/page.html.md`），也可以替换原有扩展名（`/docs/page.md`）。对于不含文件名的 URL（例如 `/docs/`），则应使用 `/docs/index.html.md` 或 `/docs/index.md`。
 
 为了帮助客户端找到这些文件，我们建议使用标准的 Link 关系：`rel="alternate" type="text/markdown"` 指向页面的 Markdown 版本，`rel="describedby"` 指向覆盖该页面的 `llms.txt` 文件。（一个 `llms.txt` 文件描述其所在路径下的所有页面，因此 `/docs/llms.txt` 覆盖 `/docs/` 中的全部内容。）这些链接既可以作为 HTML `<link>` 元素提供，也可以作为 HTTP `Link:` 响应头返回。响应头形式也适用于非 HTML 资源（例如 Markdown 文件本身），并且无需修改任何页面即可在 Web 服务器或 CDN 配置中添加。例如：
 
 ```
-Link: </docs/page.html.md>; rel="alternate"; type="text/markdown", </docs/llms.txt>; rel="describedby"
+Link: </docs/page.md>; rel="alternate"; type="text/markdown", </docs/llms.txt>; rel="describedby"
 ```
 
-[FastHTML 项目](https://fastht.ml)在其文档中遵循了这两项提案。例如，这里是放置在 `/docs/` 下、仅覆盖文档页面的 [FastHTML 文档 `llms.txt`](https://www.fastht.ml/docs/llms.txt)。这里是一个[常规 HTML 文档页面](https://www.fastht.ml/docs/tutorials/by_example.html)的示例，以及完全相同 URL 但带有 [`.md` 扩展名](https://www.fastht.ml/docs/tutorials/by_example.html.md)的版本。
+[FastHTML 项目](https://fastht.ml)在其文档中遵循了这两项提案。例如，这里是放置在 `/docs/` 下、仅覆盖文档页面的 [FastHTML 文档 `llms.txt`](https://www.fastht.ml/docs/llms.txt)。这里是一个[常规 HTML 文档页面](https://www.fastht.ml/docs/tutorials/by_example.html)的示例，以及完全相同 URL 但带有 [`.md` 扩展名](https://www.fastht.ml/docs/tutorials/by_example.md)的版本。
 
 预期的工作方式是：智能体查看或搜索 `llms.txt` 以找到所需信息，然后追踪相关链接。因此，`llms.txt` 文件中的链接应当指向对 LLM 友好的内容，例如上述页面的 Markdown 版本。文件本身保持足够小，以便装入上下文；详细内容保留在链接之后，仅在需要时才获取。
 
 `llms.txt` 文件最常用于软件文档，编程智能体顺着它们查找 API 参考和教程。同样的结构适用于任何需要为智能体提供进入站点内容的引导路径的场景：概述其架构与政策的企业、回答有关个人履历问题的个人网站，或者提供课程信息访问的学校。
 
-请注意，所有 [nbdev](https://nbdev.fast.ai/) 项目现在默认都会为所有页面创建 `.md` 版本。所有使用 `nbdev` 的 Answer.AI 和 fast.ai 软件项目都已使用该特性重新生成了文档。作为示例，可以查看 [`fastcore` 中 `docments` 模块](https://fastcore.fast.ai/docments.html)的 [Markdown 版本](https://fastcore.fast.ai/docments.html.md)。
+请注意，所有 [nbdev](https://nbdev.fast.ai/) 项目现在默认都会为所有页面创建 `.md` 版本。所有使用 `nbdev` 的 Answer.AI 和 fast.ai 软件项目都已使用该特性重新生成了文档。作为示例，可以查看 [`fastcore` 中 `docments` 模块](https://fastcore.fast.ai/docments.html)的 [Markdown 版本](https://fastcore.fast.ai/docments.md)。
 
 ## 格式
 
@@ -47,9 +47,10 @@ Link: </docs/page.html.md>; rel="alternate"; type="text/markdown", </docs/llms.t
 - 一个可选的字节序标记（BOM）
 - 一个包含项目或站点名称的 H1 标题。这是唯一必填的区块
 - 一个包含项目简短摘要的引用块（blockquote），包含理解文件其余部分所需的关键信息
-- 零个或多个任意类型（标题除外）的 Markdown 区块（例如段落、列表等），包含关于项目的更详细信息以及如何解读所提供文件的说明
-- 零个或多个由 H2 标题分隔的 Markdown 区块，包含指向提供进一步详情的 URL 的“文件列表”
-  - 每个“文件列表”是一个 Markdown 列表，包含一个必填的 Markdown 超链接 `[name](url)`，其后可选跟一个 `:` 和关于该文件的说明
+- 顶部区域中可选的独立 `Base URL: https://.../` 行，用于设置解析相对链接时的基准 URL。若缺少末尾 `/`，解析器会自动补齐。省略该行时，相对链接将相对于获取该 `llms.txt` 文件的 URL 进行解析
+- 零个或多个 Markdown 区块（段落、列表、代码块，或 H3 及更深层级子标题；H1 与 H2 保留专用），包含关于项目的更详细信息以及如何解读所提供文件的说明
+- 零个或多个由 H2 标题分隔的 Markdown 区块，包含可选的简短摘要段落以及指向提供进一步详情的 URL 的“文件列表”
+  - 每个“文件列表”是一个 Markdown 列表，包含一个必填的 Markdown 超链接 `[name](url)`（可相对于 `Base URL:` 或文件自身的 URL，也可以是绝对 URL），其后可选跟一个 `:` 和关于该文件的说明
 
 下面是一个模拟示例：
 
@@ -58,18 +59,24 @@ Link: </docs/page.html.md>; rel="alternate"; type="text/markdown", </docs/llms.t
 
 > Optional description goes here
 
+Base URL: https://example.com/docs/
+
 Optional details go here
+
+### Optional subheading
+
+More guidance goes here
 
 ## Section name
 
-- [Link title](https://link_url): Optional link details
+Optional short summary of what this section covers.
 
-## Optional
+- [Link title](page.md): Optional link details
 
-- [Link title](https://link_url)
+## External resources
+
+- [External title](https://other.example/guide.md)
 ```
-
-按照惯例，“Optional”区块用于存放次要信息：即当需要更短的上下文时智能体可以跳过的链接。
 
 ## 现有标准
 
@@ -94,6 +101,8 @@ Optional details go here
 
 > FastHTML is a python library which brings together Starlette, Uvicorn, HTMX, and fastcore's `FT` "FastTags" into a library for creating server-rendered hypermedia applications.
 
+Base URL: https://www.fastht.ml/docs/
+
 Important notes:
 
 - Although parts of its API are inspired by FastAPI, it is *not* compatible with FastAPI syntax and is not targeted at creating API services
@@ -101,14 +110,16 @@ Important notes:
 
 ## Docs
 
-- [FastHTML quick start](https://fastht.ml/docs/tutorials/quickstart_for_web_devs.html.md): A brief overview of many FastHTML features
+- [FastHTML quick start](tutorials/quickstart_for_web_devs.md): A brief overview of many FastHTML features
 - [HTMX reference](https://github.com/bigskysoftware/htmx/blob/master/www/content/reference.md): Brief description of all HTMX attributes, CSS classes, headers, events, extensions, js lib methods, and config options
 
 ## Examples
 
 - [Todo list application](https://github.com/AnswerDotAI/fasthtml/blob/main/examples/adv_app.py): Detailed walk-thru of a complete CRUD app in FastHTML showing idiomatic use of FastHTML and HTMX patterns.
 
-## Optional
+## Reference
+
+Underlying libraries used by FastHTML.
 
 - [Starlette full documentation](https://gist.githubusercontent.com/jph00/809e4a4808d4510be0e3dc9565e9cbd3/raw/9b717589ca44cedc8aaf00b2b8cacef922964c0f/starlette-sml.md): A subset of the Starlette documentation useful for FastHTML development.
 ```
@@ -150,4 +161,4 @@ Important notes:
 
 ## 后续步骤
 
-`llms.txt` 规范面向社区开放建议。[GitHub 仓库](https://github.com/AnswerDotAI/llms-txt)托管了[这份非正式概览](https://github.com/AnswerDotAI/llms-txt/blob/main/nbs/index.qmd)，以支持版本控制与公开讨论。另设有[社区 Discord 频道](https://discord.gg/aJPygMvPEN)，可用于分享实施经验并讨论最佳实践。
+`llms.txt` 规范面向社区开放建议。[GitHub 仓库](https://github.com/AnswerDotAI/llms-txt)托管了[这份非正式概览](https://github.com/AnswerDotAI/llms-txt/blob/main/ship/index.md)，以支持版本控制与公开讨论。另设有[社区 Discord 频道](https://discord.gg/aJPygMvPEN)，可用于分享实施经验并讨论最佳实践。

@@ -9,6 +9,7 @@ export interface ParsedLink {
 export interface ParsedLlmsTxt {
   title: string;
   summary?: string;
+  base_url?: string;
   info: string;
   sections: Record<string, ParsedLink[]>;
 }
@@ -18,6 +19,8 @@ const PRESETS: Record<string, string> = {
 
 > FastHTML is a python library which brings together Starlette, Uvicorn, HTMX, and fastcore's \`FT\` "FastTags" into a library for creating server-rendered hypermedia applications.
 
+Base URL: https://www.fastht.ml/docs/
+
 Important notes:
 
 - Although parts of its API are inspired by FastAPI, it is *not* compatible with FastAPI syntax and is not targeted at creating API services
@@ -25,14 +28,16 @@ Important notes:
 
 ## Docs
 
-- [FastHTML quick start](https://fastht.ml/docs/tutorials/quickstart_for_web_devs.html.md): A brief overview of many FastHTML features
+- [FastHTML quick start](tutorials/quickstart_for_web_devs.md): A brief overview of many FastHTML features
 - [HTMX reference](https://github.com/bigskysoftware/htmx/blob/master/www/content/reference.md): Brief description of all HTMX attributes, CSS classes, headers, events, extensions, js lib methods, and config options
 
 ## Examples
 
 - [Todo list application](https://github.com/AnswerDotAI/fasthtml/blob/main/examples/adv_app.py): Detailed walk-thru of a complete CRUD app in FastHTML showing idiomatic use of FastHTML and HTMX patterns.
 
-## Optional
+## Reference
+
+Underlying libraries used by FastHTML.
 
 - [Starlette full documentation](https://gist.githubusercontent.com/jph00/809e4a4808d4510be0e3dc9565e9cbd3/raw/9b717589ca44cedc8aaf00b2b8cacef922964c0f/starlette-sml.md): A subset of the Starlette documentation useful for FastHTML development.`,
 
@@ -40,51 +45,63 @@ Important notes:
 
 > Nimbus 是基于 Astro 构建的文档站框架，原生同时为人类读者与 AI 编程智能体生成结构化 HTML、Markdown 页面与 /llms.txt 索引。
 
-核心特性：
+Base URL: https://llms-txt.ndjp.net/docs/
+
+### 核心特性
 
 - 所有布局、样式与组件均直接生成在用户仓库中，支持自由定制
 - 除完整 HTML 页面外，每个页面自动输出对应的 index.md 与站点级索引
 
 ## 核心文档
 
-- [五分钟快速上手](https://llms-txt.ndjp.net/docs/index.md): 安装脚手架、配置站点规范并启动本地预览
-- [格式规范详解](https://llms-txt.ndjp.net/docs/format/index.md): 了解 H1、引用块与 H2 文件列表的精确顺序
-- [v2 变更日志](https://llms-txt.ndjp.net/docs/changes/index.md): 2026 年 8 月修订中关于标准 Link 关系与子路径作用域的更新
+规范正文、格式要求与版本变更历史。
 
-## Optional
+- [规范总览](index.md): 中文文档首页与模块导航
+- [格式规范详解](format/index.md): 了解 H1、引用块、Base URL、H3 子标题与 H2 分组的精确顺序
+- [变更记录（v2.1 / v2）](changes/index.md): 2026 年 11 月 v2.1 与 8 月 v2 修订的关键演进
 
-- [常见问题与对比](https://llms-txt.ndjp.net/docs/existing-standards/index.md): 与 robots.txt、sitemap.xml 及 Well-Known URI 的差异对比`,
+## 延伸阅读
+
+- [与现有标准对比](existing-standards/index.md): 与 robots.txt、sitemap.xml 及 Well-Known URI 的差异对比`,
 
   subpath: `# FastHTML Docs
 
-> 本文件位于 /docs/llms.txt，仅覆盖 /docs/ 路径下的文档页面。当根目录与子路径同时存在 llms.txt 时，智能体应优先采用路径更具体的版本。
+> 本文件位于 /docs/llms.txt，未显式声明 Base URL，因此相对链接将相对于 /docs/ 路径解析。当根目录与子路径同时存在 llms.txt 时，智能体应优先采用路径更具体的版本。
 
 ## 教程
 
-- [逐行示例教程](https://www.fastht.ml/docs/tutorials/by_example.html.md): 通过完整案例学习路由、组件与 HTMX 交互
-- [快速入门指南](https://www.fastht.ml/docs/tutorials/quickstart_for_web_devs.html.md): 面向 Web 开发者的核心概念概览
+入门与实战指南。
+
+- [逐行示例教程](tutorials/by_example.md): 通过完整案例学习路由、组件与 HTMX 交互
+- [快速入门指南](tutorials/quickstart_for_web_devs.md): 面向 Web 开发者的核心概念概览
 
 ## API 参考
 
-- [核心函数参考](https://www.fastht.ml/docs/api/core.html.md): 请求处理、响应构建与中间件接口列表`,
+- [核心函数参考](api/core.md): 请求处理、响应构建与中间件接口列表`,
 
   empty: "",
 };
 
 export function parseLLMsTxt(raw: string): { data?: ParsedLlmsTxt; error?: string } {
-  const txt = raw.replace(/^\uFEFF/, "").trim();
+  const txt = raw.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").trim();
   if (!txt) return { error: "EMPTY" };
 
   function parseLinks(links: string): ParsedLink[] {
-    const linkPat = /^-\s*\[(?<title>[^\]]+)\]\((?<url>[^)]+)\)(?::\s*(?<desc>.*?))?$/gm;
-    return Array.from(links.matchAll(linkPat)).map((match) => ({
-      title: match.groups?.title ?? "",
-      url: match.groups?.url ?? "",
-      ...(match.groups?.desc ? { desc: match.groups.desc } : {}),
-    }));
+    const linkPat = /-\s*\[(?<title>[^\]]+)\]\((?<url>[^)]+)\)(?::\s*(?<desc>.*))?/;
+    const items: ParsedLink[] = [];
+    for (const line of links.split("\n")) {
+      const match = line.match(linkPat);
+      if (!match?.groups) continue;
+      items.push({
+        title: match.groups.title ?? "",
+        url: match.groups.url ?? "",
+        ...(match.groups.desc ? { desc: match.groups.desc } : {}),
+      });
+    }
+    return items;
   }
 
-  const [start, ...rest] = txt.split(/^##\s*(.*?)$/m);
+  const [start, ...rest] = txt.split(/^##\s+(.*?)$/m);
   const sections: Record<string, ParsedLink[]> = {};
   for (let i = 0; i < Math.floor(rest.length / 2); i++) {
     const name = rest[i * 2]?.trim();
@@ -92,16 +109,26 @@ export function parseLLMsTxt(raw: string): { data?: ParsedLlmsTxt; error?: strin
     if (name) sections[name] = parseLinks(body);
   }
 
-  const pat = /^#\s*(?<title>.+?)(?:\n+(?:^>\s*(?<summary>[^\n]+))?(?:\n+(?<info>.*))?)?$/ms;
-  const match = start.trim().match(pat);
+  const trimmedStart = start.trim();
+  if (!trimmedStart.startsWith("#")) {
+    return { error: "缺少必填的一级标题（# 项目名称）。规范要求文件首部必须以单个 # 标题开头。" };
+  }
+
+  const pat =
+    /^#\s*(?<title>[^\n]+?)(?:\n+^>\s*(?<summary>[^\n]+?)$)?(?:\n+^Base URL:\s*(?<base_url>https?:\/\/\S+)[ \t]*$)?(?:\n+(?<info>.*))?$/ms;
+  const match = trimmedStart.match(pat);
   if (!match?.groups?.title?.trim()) {
     return { error: "缺少必填的一级标题（# 项目名称）。规范要求文件首部必须以单个 # 标题开头。" };
   }
+
+  const rawBaseUrl = match.groups.base_url?.trim();
+  const base_url = rawBaseUrl ? `${rawBaseUrl.replace(/\/+$/, "")}/` : undefined;
 
   return {
     data: {
       title: match.groups.title.trim(),
       ...(match.groups.summary ? { summary: match.groups.summary.trim() } : {}),
+      ...(base_url ? { base_url } : {}),
       info: (match.groups.info ?? "").trim(),
       sections,
     },
@@ -274,9 +301,10 @@ function initPlayground(root: HTMLElement): () => void {
         throw new Error("protocol");
       }
       showFieldError("siteUrl", null);
-      return { valid: true, normalizedBase: parsed.origin };
+      const cleanPath = parsed.pathname.replace(/\/+$/, "");
+      return { valid: true, normalizedBase: `${parsed.origin}${cleanPath}/` };
     } catch {
-      showFieldError("siteUrl", "请输入有效的网址，例如 https://docs.example.cn。");
+      showFieldError("siteUrl", "请输入有效的网址，例如 https://docs.example.cn/docs/。");
       return { valid: false };
     }
   }
@@ -287,6 +315,7 @@ function initPlayground(root: HTMLElement): () => void {
     const project = String(fd.get("project") ?? "").trim();
     const summary = String(fd.get("summary") ?? "").trim();
     const linksRaw = String(fd.get("links") ?? "").trim();
+    const useRelative = fd.get("useRelative") === "on";
 
     const projCheck = validateField("project");
     const urlCheck = validateField("siteUrl");
@@ -306,19 +335,24 @@ function initPlayground(root: HTMLElement): () => void {
       .map((l) => l.trim())
       .filter(Boolean)
       .map((line) => {
-        const [title, path = "/docs/index.md", desc] = line.split("|").map((s) => s.trim());
-        const fullUrl = path.startsWith("http")
-          ? path
-          : `${normalizedBase}${path.startsWith("/") ? path : `/${path}`}`;
-        return desc ? `- [${title}](${fullUrl}): ${desc}` : `- [${title}](${fullUrl})`;
+        const [title, rawPath = "index.md", desc] = line.split("|").map((s) => s.trim());
+        const isAbs = /^https?:\/\//i.test(rawPath);
+        const relPath = rawPath.replace(/^\/+/, "");
+        const targetUrl = isAbs
+          ? rawPath
+          : useRelative
+            ? relPath
+            : `${normalizedBase}${relPath}`;
+        return desc ? `- [${title}](${targetUrl}): ${desc}` : `- [${title}](${targetUrl})`;
       });
 
     const lines = [`# ${project}`];
     if (summary) lines.push("", `> ${summary}`);
+    if (useRelative) lines.push("", `Base URL: ${normalizedBase}`);
     if (linkLines.length > 0) lines.push("", "## Docs", "", ...linkLines);
 
     genOutput.textContent = lines.join("\n");
-    genHeader.textContent = `Link: </docs/page.html.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"`;
+    genHeader.textContent = `Link: </docs/page.md>; rel="alternate"; type="text/markdown", </llms.txt>; rel="describedby"`;
     if (genStatus && notify) genStatus.textContent = "已更新生成内容与 Link 响应头。";
     return true;
   }
@@ -357,6 +391,12 @@ function initPlayground(root: HTMLElement): () => void {
       e.preventDefault();
       renderGenerated(true);
     },
+    { signal },
+  );
+
+  form?.querySelector<HTMLInputElement>('[name="useRelative"]')?.addEventListener(
+    "change",
+    () => renderGenerated(false),
     { signal },
   );
 

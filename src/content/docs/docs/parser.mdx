@@ -1,34 +1,37 @@
 ---
 title: "JavaScript 解析器"
-description: "在浏览器中直接体验 llms.txt v2 在线解析校验与模板生成，并查看官方参考 JavaScript 解析源码。"
+description: "在浏览器中直接体验 llms.txt v2.1 在线解析校验与模板生成，并查看支持 Base URL、BOM 与 CRLF 的 JavaScript 解析源码。"
 sidebar:
   order: 3
-lastUpdated: 2026-08-10
+lastUpdated: 2026-12-21
 ---
 
-`llms.txt` 兼顾了自然语言可读性与结构确定性。使用一段不足 25 行的纯 JavaScript 代码，即可将任何符合规范的 `llms.txt` 文件解析为标准的 JSON 对象。
+`llms.txt` 兼顾了自然语言可读性与结构确定性。使用一段精简的纯 JavaScript 代码，即可将任何符合 v2.1 规范的 `llms.txt` 文件解析为标准的 JSON 对象。
 
 ## 在线解析校验与生成演练场
 
-你可以在下方直接编辑或加载预设的 `llms.txt` 示例，实时查看校验结果与解析后的 JSON 结构；也可以切换到「快速生成模板」标签页，快速生成一套符合 v2 规范的文件与 HTTP 响应头。
+你可以在下方直接编辑或加载预设的 `llms.txt` 示例，实时查看校验结果与解析后的 JSON 结构（含 `base_url` 自动补斜杠、`###` 子标题保留、BOM/CRLF 规范化）；也可以切换到「快速生成模板」标签页，快速生成一套符合 v2.1 规范的文件与 HTTP 响应头。
 
 <LlmsPlayground id="docs-playground" />
 
-## 官方参考实现源码（源自 `llmstxt-js.html`）
+## 参考实现源码（对齐 v2.1 / `miniparse.py`）
 
-以下是 Answer.AI 官方仓库中提供的标准 JavaScript 解析函数实现（已做健壮性增强，支持可选 BOM 与空格清理）：
+以下 JavaScript 实现完整对齐官方 `llmstxt-js.html` 与 `llms_txt/miniparse.py` 的 v2.1 解析规则（支持可选 BOM、CRLF 换行规范化、`Base URL:` 提取与末尾 `/` 补齐、`###` 子标题保留及非链接行跳过）：
 
 ```javascript title="parse-llms-txt.js"
 function parseLLMsTxt(raw) {
-  const txt = raw.replace(/^\uFEFF/, "").trim();
+  const txt = raw.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n").trim();
 
   function parseLinks(links) {
     const linkPat =
-      /^-\s*\[(?<title>[^\]]+)\]\((?<url>[^)]+)\)(?::\s*(?<desc>.*?))?$/gm;
-    return Array.from(links.matchAll(linkPat)).map((match) => match.groups);
+      /-\s*\[(?<title>[^\]]+)\]\((?<url>[^)]+)\)(?::\s*(?<desc>.*))?/;
+    return links
+      .split("\n")
+      .map((line) => line.match(linkPat)?.groups)
+      .filter(Boolean);
   }
 
-  const [start, ...rest] = txt.split(/^##\s*(.*?)$/m);
+  const [start, ...rest] = txt.split(/^##\s+(.*?)$/m);
   const sections = Object.fromEntries(
     Array.from({ length: Math.floor(rest.length / 2) }, (_, i) => [
       rest[i * 2].trim(),
@@ -37,11 +40,17 @@ function parseLLMsTxt(raw) {
   );
 
   const pat =
-    /^#\s*(?<title>.+?)(?:\n+(?:^>\s*(?<summary>[^\n]+))?(?:\n+(?<info>.*))?)?$/ms;
-  const match = start.trim().match(pat);
+    /^#\s*(?<title>.+?)(?:\n+^>\s*(?<summary>.+?)$)?(?:\n+^Base URL:\s*(?<base_url>https?:\/\/\S+)[ \t]*$)?(?:\n+(?<info>.*))?$/ms;
+  const groups = start.trim().match(pat)?.groups ?? {};
+  const base_url = groups.base_url
+    ? `${groups.base_url.replace(/\/+$/, "")}/`
+    : undefined;
 
   return {
-    ...(match?.groups ?? {}),
+    title: groups.title?.trim(),
+    ...(groups.summary ? { summary: groups.summary.trim() } : {}),
+    ...(base_url ? { base_url } : {}),
+    info: (groups.info ?? "").trim(),
     sections,
   };
 }
@@ -53,5 +62,6 @@ function parseLLMsTxt(raw) {
 | --- | --- | --- |
 | `title` | `string` | 来自首部唯一 H1 标题的项目或站点名称 |
 | `summary` | `string \| undefined` | 来自紧随 H1 之后的 `>` 引用块的项目摘要 |
-| `info` | `string` | 位于摘要之后、首个 `##` 之前补充说明文本 |
-| `sections` | `Record<string, LinkItem[]>` | 以各个 `##` 二级标题为键的分组链接字典，每条包含 `title`、`url` 与可选 `desc` |
+| `base_url` | `string \| undefined` | 来自可选 `Base URL:` 行的基准 URL，解析时自动确保末尾带 `/` |
+| `info` | `string` | 位于摘要 / `Base URL:` 之后、首个 `##` 之前的补充说明文本（保留 `###` 及更深层级子标题） |
+| `sections` | `Record<string, LinkItem[]>` | 以各个 `##` 二级标题为键的分组链接字典，每条包含 `title`、`url` 与可选 `desc`；自动跳过非链接行 |
