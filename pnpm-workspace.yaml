@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - '@cloudflare/nimbus-docs@0.21.1'
